@@ -1,0 +1,82 @@
+name: NEXORA Android CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build, Test & Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Create .env from GitHub Secrets
+        env:
+          SECRET_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SECRET_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SECRET_ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          SECRET_ADMOB_BANNER: ${{ secrets.ADMOB_BANNER_AD_UNIT_ID }}
+          SECRET_ADMOB_NATIVE: ${{ secrets.ADMOB_NATIVE_AD_UNIT_ID }}
+          SECRET_ADMOB_INTERSTITIAL: ${{ secrets.ADMOB_INTERSTITIAL_AD_UNIT_ID }}
+          SECRET_ADMOB_REWARDED: ${{ secrets.ADMOB_REWARDED_AD_UNIT_ID }}
+        run: |
+          cat << EOF > .env
+          SUPABASE_URL=${SECRET_SUPABASE_URL:-https://ufqiintjtmpggiijzhns.supabase.co}
+          SUPABASE_ANON_KEY=${SECRET_SUPABASE_ANON_KEY:-YOUR_SUPABASE_ANON_KEY}
+          ADMOB_APP_ID=${SECRET_ADMOB_APP_ID:-ca-app-pub-3940256099942544~3347511713}
+          ADMOB_BANNER_AD_UNIT_ID=${SECRET_ADMOB_BANNER:-ca-app-pub-3940256099942544/6300978111}
+          ADMOB_NATIVE_AD_UNIT_ID=${SECRET_ADMOB_NATIVE:-ca-app-pub-3940256099942544/2247696110}
+          ADMOB_INTERSTITIAL_AD_UNIT_ID=${SECRET_ADMOB_INTERSTITIAL:-ca-app-pub-3940256099942544/1033173712}
+          ADMOB_REWARDED_AD_UNIT_ID=${SECRET_ADMOB_REWARDED:-ca-app-pub-3940256099942544/5224354917}
+          EOF
+
+      - name: Generate debug.keystore if absent
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Grant execute permission for Gradle Wrapper
+        run: chmod +x gradlew
+
+      - name: Setup Gradle Caching
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Unit & Robolectric Tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Upload Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-test-reports
+          path: app/build/reports/tests/testDebugUnitTest/
+          retention-days: 7
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

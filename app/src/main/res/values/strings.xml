@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">NEXORA</string>
+    <string name="nav_feed">Feed</string>
+    <string name="nav_discover">Descobrir</string>
+    <string name="nav_series">Séries</string>
+    <string name="nav_publish">Publicar</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="nexora_originals_badge">ORIGINAL NEXORA</string>
+    <string name="ad_label">Publicidade</string>
+    <string name="error_generic">Não foi possível concluir a operação. Tente novamente.</string>
+    <string name="error_supabase_unconfigured">Configure a chave pública do Supabase no painel Secrets para conectar ao servidor.</string>
+</resources>

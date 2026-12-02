@@ -1,0 +1,6 @@
+{
+  "name": "NEXORA",
+  "description": "Plataforma social de vídeos curtos e séries verticais com Media3, Supabase e experiência cinematográfica.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
